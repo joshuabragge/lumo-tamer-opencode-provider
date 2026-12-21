@@ -42,11 +42,17 @@ PACKAGE_V2 = "@opencode/ai/providers/openai-compatible"
 KEYCHAIN_SERVICE = "lumo-tamer"
 KEYCHAIN_ACCOUNT = "server-api-key"
 
-# lumo-tamer exposes no per-model context window; the upstream docs use these
-# figures for OpenAI-compatible clients (docs/openclaw.md: contextWindow 25000,
-# maxTokens 8000). Keep prompt + output inside the window.
-CONTEXT_WINDOW = 25000
+# Real context window. Verified 2026-12-21: Lumo's upstream API rejected a
+# request at exactly 524288 input tokens ("maximum context length is 524288"),
+# i.e. 512k, much larger than the ~25k figure in lumo-tamer's docs/openclaw.md
+# (which is OpenClaw example config, not a real limit).
+CONTEXT_WINDOW = 524288
 OUTPUT_TOKENS = 8000
+
+# OpenCode triggers auto-compaction on limit.input. Keep input well inside the
+# upstream window so compaction fires with margin instead of hitting the 512k
+# cliff (an over-full request is rejected outright with a 400-class error).
+INPUT_TOKENS = 262144  # half the window
 
 # Terminal/agent tools require BOTH sides: lumo-tamer's `server.customTools.
 # enabled: true` (its launcher script writes that) and `tool_call: true` here.
@@ -241,7 +247,7 @@ def build_models(model_ids: list[str]) -> dict:
             "temperature": True,
             "limit": {
                 "context": CONTEXT_WINDOW,
-                "input": CONTEXT_WINDOW - OUTPUT_TOKENS,
+                "input": INPUT_TOKENS,
                 "output": OUTPUT_TOKENS,
             },
             "modalities": {"input": ["text", "image"], "output": ["text"]},

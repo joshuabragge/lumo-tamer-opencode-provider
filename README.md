@@ -101,7 +101,7 @@ Options: `--config PATH`, `--base-url URL`, `--api-key KEY`, `--default-model ID
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
-          "limit": { "context": 25000, "input": 17000, "output": 8000 },
+          "limit": { "context": 524288, "input": 262144, "output": 8000 },
           "modalities": { "input": ["text", "image"], "output": ["text"] },
           "variants": {
             "none": { "reasoningEffort": "none" },
@@ -123,8 +123,11 @@ Pick a thinking level in a run with `-m lumo-tamer/lumo-max#high`.
   config (the launcher script sets it) plus a shell rule in OpenCode's
   `permissions` (unset actions default to `ask`). Both are covered by the
   scripts here; without the server flag, tool definitions are dropped silently.
-- lumo-tamer does not report a per-model context window; the figures above come
-  from its own docs (`docs/openclaw.md`: contextWindow 25000, maxTokens 8000).
+- lumo-tamer does not report a per-model context window. The 524288 context /
+  262144 input / 8000 output split was measured from Lumo's own upstream limit
+  error ("maximum context length is 524288 tokens"); `limit.input` is set to
+  half the window so OpenCode's auto-compaction fires well before the cliff
+  (its own docs' 25000 figure is OpenClaw example config, not a real limit).
 - OpenCode 2.6.4 reads the `provider` key (the pre-2.x name) even though its
   `debug config` prints `providers`. The generator detects which key the file
   already uses and writes there; `--schema v2` forces the `providers` form.

@@ -64,7 +64,7 @@ Gotcha: the `security` CLI has **no ACL grant** for these items and `security fi
 |---|---|
 | model id | model key (`lumo`, `lumo-lite`, `lumo-max`, `apertus-15`) |
 | friendly name | `name` |
-| (no per-model context in the API) | `limit`: context 25000, input 17000, output 8000 from the upstream docs (`docs/openclaw.md`: contextWindow 25000, maxTokens 8000) |
+| (no per-model context in the API) | `limit`: context 524288, input 262144, output 8000. The 512k window is verified from the upstream rejection message ("maximum context length is 524288"); input is deliberately set to half so OpenCode's auto-compaction fires with margin instead of riding the upstream cliff |
 | Lumo 2.0 tier | `reasoning: true` + `variants: {none, high}` |
 | `apertus-15` | `reasoning: false`, no variants |
 | image input supported | `attachment: true`, `modalities.input: ["text","image"]` |
@@ -79,6 +79,7 @@ Gotcha: the `security` CLI has **no ACL grant** for these items and `security fi
 - **Do not put `"apiKey": "{env:LUMO_TAMER_API_KEY}"` in `options`** — when the variable is unset it resolves to `""` and overrides a saved credential.
 - **Server must be authenticated too.** `/health` says `auth.available: false` until `tamer auth` has run; OpenCode will get a 401 from Lumo until then. That is a lumo-tamer login, not an OpenCode problem.
 - **Terminal commands need three things at once**: `tool_call: true` in the provider block (the generator sets it), `server.customTools.enabled: true` in lumo-tamer's config (the launcher script writes it), and an OpenCode `permissions` rule for `shell` (unset, the default is `ask`; e.g. `{ "action": "shell", "resource": "git status *", "effect": "allow" }` allows safe git inspection). Verified end-to-end against real Lumo: `opencode run -m lumo-tamer/lumo "run echo hi"` executes through OpenCode's shell tool.
+- **Context limits: use the real 512k window, not the docs.** lumo-tamer's `docs/openclaw.md` advertises contextWindow 25000 — that is OpenClaw example config, not Lumo's limit. OpenCode only compacts on `limit.input`, so an over-generous input limit means sessions ride all the way to the upstream rejection: `This model's maximum context length is 524288 tokens... prompt contains at least 524289` — which is how the real window was measured. Setting input to half the window (262144) makes compaction fire early with margin.
 - **`apertus-15` never gets variants** — it is the legacy tier and ignores `reasoning_effort`.
 - **`--sync-credential` re-import skips an existing id**, so if the key changes delete the old row first:
   `sqlite3 ~/.local/share/opencode/opencode.db "delete from credential where integration_id='lumo-tamer'"`.

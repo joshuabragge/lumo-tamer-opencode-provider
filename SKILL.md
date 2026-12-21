@@ -41,7 +41,7 @@ Gotcha: the `security` CLI has **no ACL grant** for these items and `security fi
 
 ## Refresh the model list — the normal job
 
-1. Make sure the server is up: `curl -s http://127.0.0.1:3003/health` → `{"status":"ok",...}`. Start it with `scripts/run_lumo_tamer.sh` (fills the key from the Keychain).
+1. Make sure the server is up: `curl -s http://127.0.0.1:3003/health` → `{"status":"ok",...}`. Start it with `scripts/run_lumo_tamer.sh` (fills the key from the Keychain; a second start with no flag detects the running instance and no-ops instead of dying on EADDRINUSE — pass `--restart` to replace a stale one).
 2. Run the generator:
 
    ```bash

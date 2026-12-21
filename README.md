@@ -45,8 +45,13 @@ Copy (or symlink) the folder into a skills directory that your agent reads:
 Start the server (it reads the key from the Keychain):
 
 ```bash
-scripts/run_lumo_tamer.sh
+scripts/run_lumo_tamer.sh            # start (no-ops politely if already running)
+scripts/run_lumo_tamer.sh --restart  # kill a stale instance first, then start
 ```
+
+A second start with no flag detects the running server via the listen port and
+exits without touching it — it never double-starts, which would otherwise fail
+with EADDRINUSE *after* already rewriting config.yaml.
 
 Then ask your agent to "update the Lumo models in OpenCode", or run the generator:
 

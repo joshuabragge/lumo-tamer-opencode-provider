@@ -94,7 +94,7 @@ Options: `--config PATH`, `--base-url URL`, `--api-key KEY`, `--default-model ID
           "name": "Lumo",
           "attachment": true,
           "reasoning": true,
-          "tool_call": false,
+          "tool_call": true,
           "temperature": true,
           "limit": { "context": 25000, "input": 17000, "output": 8000 },
           "modalities": { "input": ["text", "image"], "output": ["text"] },
@@ -114,6 +114,10 @@ Pick a thinking level in a run with `-m lumo-tamer/lumo-max#high`.
 
 ## Notes
 
+- Terminal/agent tools need `server.customTools.enabled: true` in lumo-tamer's
+  config (the launcher script sets it) plus a shell rule in OpenCode's
+  `permissions` (unset actions default to `ask`). Both are covered by the
+  scripts here; without the server flag, tool definitions are dropped silently.
 - lumo-tamer does not report a per-model context window; the figures above come
   from its own docs (`docs/openclaw.md`: contextWindow 25000, maxTokens 8000).
 - OpenCode 2.6.4 reads the `provider` key (the pre-2.x name) even though its

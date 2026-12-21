@@ -48,6 +48,12 @@ KEYCHAIN_ACCOUNT = "server-api-key"
 CONTEXT_WINDOW = 25000
 OUTPUT_TOKENS = 8000
 
+# Terminal/agent tools require BOTH sides: lumo-tamer's `server.customTools.
+# enabled: true` (its launcher script writes that) and `tool_call: true` here.
+# With the server side off, tool definitions are silently dropped and the model
+# answers that it has no shell tool.
+TOOL_CALL = True
+
 # Model ids advertised by lumo-tamer -> friendly name + whether Lumo 2.0 thinking
 # mode applies (lumo/lumo-lite/lumo-max are Lumo 2.0 tiers; apertus-15 is legacy).
 MODEL_META = {
@@ -231,7 +237,7 @@ def build_models(model_ids: list[str]) -> dict:
             "name": title,
             "attachment": True,
             "reasoning": reasoning,
-            "tool_call": False,
+            "tool_call": TOOL_CALL,
             "temperature": True,
             "limit": {
                 "context": CONTEXT_WINDOW,

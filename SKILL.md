@@ -68,7 +68,7 @@ Gotcha: the `security` CLI has **no ACL grant** for these items and `security fi
 | Lumo 2.0 tier | `reasoning: true` + `variants: {none, high}` |
 | `apertus-15` | `reasoning: false`, no variants |
 | image input supported | `attachment: true`, `modalities.input: ["text","image"]` |
-| custom tools disabled by default | `tool_call: false` (turn on `server.customTools.enabled` and set `tool_call` true if you rely on tools) |
+| tool calling | `tool_call: true` — but only works when the server runs with `server.customTools.enabled: true` (the bundled `run_lumo_tamer.sh` sets it; without it lumo-tamer drops the client's tool definitions and the model answers it has no tools) |
 
 ## Gotchas learned the hard way
 
@@ -78,6 +78,7 @@ Gotcha: the `security` CLI has **no ACL grant** for these items and `security fi
 - **Auth.** The key is the lumo-tamer `server.apiKey`. Two working routes: (a) `LUMO_TAMER_API_KEY` in the environment of whatever launches OpenCode (the provider's `"env": ["LUMO_TAMER_API_KEY"]` is what makes that work; `launchctl setenv` covers GUI launches until reboot; `scripts/with_lumo_key.sh` fills it from the Keychain for one command); or (b) either `opencode auth login lumo-tamer --method key` interactively, or the bundled `--sync-credential` (imports `{"type":"key","key":...}` into the `credential` table via `opencode auth import`, id `cred_lumotamer0001`). A stored credential is what makes plain `opencode -m lumo-tamer/...` work with no env var.
 - **Do not put `"apiKey": "{env:LUMO_TAMER_API_KEY}"` in `options`** — when the variable is unset it resolves to `""` and overrides a saved credential.
 - **Server must be authenticated too.** `/health` says `auth.available: false` until `tamer auth` has run; OpenCode will get a 401 from Lumo until then. That is a lumo-tamer login, not an OpenCode problem.
+- **Terminal commands need three things at once**: `tool_call: true` in the provider block (the generator sets it), `server.customTools.enabled: true` in lumo-tamer's config (the launcher script writes it), and an OpenCode `permissions` rule for `shell` (unset, the default is `ask`; e.g. `{ "action": "shell", "resource": "git status *", "effect": "allow" }` allows safe git inspection). Verified end-to-end against real Lumo: `opencode run -m lumo-tamer/lumo "run echo hi"` executes through OpenCode's shell tool.
 - **`apertus-15` never gets variants** — it is the legacy tier and ignores `reasoning_effort`.
 - **`--sync-credential` re-import skips an existing id**, so if the key changes delete the old row first:
   `sqlite3 ~/.local/share/opencode/opencode.db "delete from credential where integration_id='lumo-tamer'"`.
